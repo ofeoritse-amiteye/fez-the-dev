@@ -51,6 +51,7 @@ export const profile = {
 	linkedinUrl: 'https://www.linkedin.com/in/ofeoritse-amiteye-760527263',
 	linkedinHandle: 'linkedin.com/in/ofeoritse-amiteye-760527263',
 	whatsAppUrl: 'https://wa.me/2349122072401',
+	instagramUrl: 'https://www.instagram.com/who.is.ofe/',
 	website: 'https://trim-hq.com',
 	resumeHref: '/AMITEYE_OFEORITSE_RESUME_2026_O.pdf',
 	profileImage: '/ofeoritse-profile.jpg',
@@ -283,6 +284,19 @@ export const skillGroups: SkillGroup[] = [
 
 export const experienceTimeline: ExperienceEntry[] = [
 	{
+		role: 'Fullstack Software Engineer (Part-time)',
+		timeline: 'July 2025 – present',
+		company: 'TrimHQ',
+		location: 'Remote · trim-hq.com',
+		details: [
+			'Architected a production creator–brand marketplace with campaign management, contracts, deliverables, and dual-sided dashboards, 20+ MongoDB models across 500+ TypeScript/React files.',
+			'Implemented end-to-end Paystack payments: wallet deposits, creator withdrawals, webhook reconciliation, transaction PIN security, and spend caps for unverified brands.',
+			'Migrated file storage from MongoDB GridFS to Cloudflare R2 with presigned S3 uploads, reducing app-server load and improving scalability for large campaign deliverables.',
+			'Built dual-sided KYC/KYB verification integrating Prembly (BVN, ID upload, CAC, director BVN) with spend-limit enforcement and verification-gated brand onboarding.',
+			'Shipped JWT session auth with email OTP and Google/Facebook OAuth, Sentry error monitoring, PostHog analytics, Upstash Redis rate limiting, and PWA support with HTTP caching.'
+		]
+	},
+	{
 		role: 'Mobile Frontend Developer',
 		timeline: 'July 2026 – present',
 		company: 'AdminTrack',
@@ -295,6 +309,19 @@ export const experienceTimeline: ExperienceEntry[] = [
 		]
 	},
 	{
+		role: 'Mobile / Product Engineering',
+		timeline: '2026 – present',
+		company: 'LaundroLink',
+		location: '',
+		details: [
+			'Architected a production multi-sided laundry marketplace in Expo / React Native + TypeScript, spanning customer, laundry-partner, and rider apps with shared auth, navigation, and domain modules across 300+ TS/TSX files.',
+			'Implemented end-to-end order commerce: nearby laundry discovery, catalog/cart checkout, Paystack payment handoff, live order timelines, and return-delivery scheduling with status-driven UX.',
+			'Built dual-sided ops surfaces for partners (accept/decline with reasons, intake, in-progress → ready-for-delivery, wallet) and riders (availability, job accept, pickup/delivery, PIN confirmation, wallet).',
+			'Shipped secure session lifecycle with SecureStore persistence, token refresh, role-aware resume routing, email verification gates, and onboarding/KYC document uploads for partners and riders.',
+			'Integrated maps/location, push notifications, image pickers/uploads, TanStack Query caching, Zustand client state, NativeWind UI, and Lottie-branded splash for a production-ready mobile experience.'
+		]
+	},
+	{
 		role: 'Frontend Developer (Part-time)',
 		timeline: 'March 2026 – June 2026',
 		company: 'HNG Tech',
@@ -304,19 +331,6 @@ export const experienceTimeline: ExperienceEntry[] = [
 			'Built a real-time dashboard with live data updates and frontend state management under production-style requirements.',
 			'Contributed to an AI-powered fullstack project, applying LLM integration and prompt-driven features to a real product.',
 			'Collaborated with a distributed team to design, build, and deploy, strengthening code review and frontend architecture skills.'
-		]
-	},
-	{
-		role: 'Fullstack Software Engineer (Part-time)',
-		timeline: 'July 2025 – present',
-		company: 'TrimHQ',
-		location: 'Remote · trim-hq.com',
-		details: [
-			'Architected a production creator–brand marketplace with campaign management, contracts, deliverables, and dual-sided dashboards, 20+ MongoDB models across 500+ TypeScript/React files.',
-			'Implemented end-to-end Paystack payments: wallet deposits, creator withdrawals, webhook reconciliation, transaction PIN security, and spend caps for unverified brands.',
-			'Migrated file storage from MongoDB GridFS to Cloudflare R2 with presigned S3 uploads, reducing app-server load and improving scalability for large campaign deliverables.',
-			'Built dual-sided KYC/KYB verification integrating Prembly (BVN, ID upload, CAC, director BVN) with spend-limit enforcement and verification-gated brand onboarding.',
-			'Shipped JWT session auth with email OTP and Google/Facebook OAuth, Sentry error monitoring, PostHog analytics, Upstash Redis rate limiting, and PWA support with HTTP caching.'
 		]
 	},
 	{

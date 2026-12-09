@@ -222,7 +222,7 @@
 										<div>
 											<h4 class="text-base font-semibold tracking-[-0.02em]">{entry.role}</h4>
 											<p class="mt-1 text-sm text-[var(--text-muted)]">
-												{entry.company} - {entry.location}
+												{entry.company}{entry.location ? ` - ${entry.location}` : ''}
 											</p>
 										</div>
 										<p

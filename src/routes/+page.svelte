@@ -1,23 +1,14 @@
 <script lang="ts">
-	import AboutSection from '$lib/components/AboutSection.svelte';
-	import ContactSection from '$lib/components/ContactSection.svelte';
-	import Hero from '$lib/components/Hero.svelte';
-	import ProjectsSection from '$lib/components/ProjectsSection.svelte';
-	import SiteFooter from '$lib/components/SiteFooter.svelte';
-	import SkillsSection from '$lib/components/SkillsSection.svelte';
+	import CinemaHome from '$lib/components/CinemaHome.svelte';
+	import { profile } from '$lib/data/portfolio';
 </script>
 
 <svelte:head>
-	<title>Amiteye Favour Ofeoritse | Frontend & Full-Stack Engineer</title>
+	<title>Fez | {profile.name}</title>
 	<meta
 		name="description"
-		content="Portfolio of Ofeoritse, product-focused frontend and full-stack engineering across marketplaces, realtime systems, and fintech flows."
+		content="Fez, Amiteye Favour Ofeoritse. Frontend and full-stack engineer shipping product UI, realtime systems, and payments."
 	/>
 </svelte:head>
 
-<Hero />
-<AboutSection />
-<ProjectsSection />
-<SkillsSection />
-<ContactSection />
-<SiteFooter />
+<CinemaHome />

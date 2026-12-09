@@ -73,7 +73,7 @@
 									{entry.role}
 								</h3>
 								<p class="mt-1.5 text-sm font-semibold">
-									{entry.company} · {entry.location}
+									{entry.company}{entry.location ? ` · ${entry.location}` : ''}
 								</p>
 
 								<div
