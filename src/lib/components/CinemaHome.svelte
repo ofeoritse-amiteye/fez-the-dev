@@ -2834,7 +2834,7 @@
 			order: 1;
 			height: clamp(18rem, 50dvh, 25rem);
 			min-height: 0;
-			transform: translateY(3rem);
+			transform: translateY(1.5rem);
 		}
 
 		.about {
@@ -2844,7 +2844,7 @@
 			order: 2;
 			width: 100%;
 			max-width: 36rem;
-			margin: 0.5rem 0 0;
+			margin: 1rem 0 0;
 		}
 		.about p { font-size: 0.94rem; line-height: 1.4; }
 		.about strong { margin-bottom: 0.45rem; font-size: 1.1rem; }
@@ -2894,6 +2894,10 @@
 			padding: 5rem 1.15rem calc(6.5rem + env(safe-area-inset-bottom));
 		}
 		.about-page:not(.work-page):not(.skills-page):not(.contact-page) { display: grid; }
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) {
+			padding-bottom: calc(10rem + env(safe-area-inset-bottom));
+			scroll-padding-bottom: 8rem;
+		}
 		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .frame { height: auto; min-height: 0; overflow: visible; }
 		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .ghost { display: none; }
 		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .detail { gap: 0.9rem; padding-top: 2rem; }
