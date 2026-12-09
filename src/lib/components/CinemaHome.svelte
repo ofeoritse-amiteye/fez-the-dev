@@ -2442,6 +2442,21 @@
 			gap: clamp(1.25rem, 1.8vw, 2rem);
 			padding: 5.5rem 15rem 2rem 2rem;
 		}
+		.contact-page {
+			grid-template-columns: minmax(0, 0.9fr) minmax(24rem, 1.1fr);
+			gap: clamp(1.5rem, 3vw, 3rem);
+			overflow-x: hidden;
+			overflow-y: auto;
+			padding: 5.5rem 18rem 2rem 2rem;
+		}
+		.contact-copy { width: min(100%, 39rem); }
+		.contact-copy h1 { font-size: clamp(3.5rem, 5vw, 6rem); }
+		.contact-form {
+			position: relative;
+			left: clamp(-6rem, -5vw, -3rem);
+			width: min(100%, 56rem);
+			justify-self: center;
+		}
 
 		.index button { font-size: clamp(1.8rem, 2.3vw, 2.2rem); }
 		.rail a { font-size: clamp(2.1rem, 3vw, 3.2rem); }
@@ -2462,6 +2477,18 @@
 			padding-right: 13rem;
 			padding-left: 1.5rem;
 		}
+		.contact-page {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: auto auto;
+			align-content: start;
+			justify-items: center;
+			overflow-x: hidden;
+			overflow-y: auto;
+			padding: 5.5rem 1.5rem 3rem;
+		}
+		.contact-copy { width: min(100%, 36rem); }
+		.contact-copy h1 { font-size: clamp(3.5rem, 8vw, 5rem); }
+		.contact-form { left: 0; width: min(100%, 42rem, calc(100vw - 24rem)); }
 
 		.detail.is-bio { grid-template-columns: minmax(0, 1fr); }
 		.bio-portrait {
