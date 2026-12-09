@@ -2817,6 +2817,7 @@
 
 	@media (max-width: 900px) {
 		.cinema-home {
+			--intro-scale: 4.8;
 			overflow-x: clip;
 		}
 		.line { font-size: clamp(3.8rem, 20vw, 8rem); }
@@ -3140,6 +3141,10 @@
 			text-transform: none;
 		}
 		.rail a::before { width: 0.28rem; height: 0.28rem; }
+	}
+
+	@media (max-width: 380px) {
+		.cinema-home { --intro-scale: 4.5; }
 	}
 
 	@keyframes nav-arrive { from { opacity: 0; transform: translate(-50%, 0.8rem); } to { opacity: 1; transform: translate(-50%, 0); } }
