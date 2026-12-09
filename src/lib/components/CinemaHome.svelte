@@ -1589,6 +1589,10 @@
 		animation: rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.4s forwards;
 	}
 
+	.about-page:not(.work-page):not(.skills-page):not(.contact-page) .swap > .ghost {
+		display: none;
+	}
+
 	.veil.shut .about-page {
 		animation: none;
 		opacity: 0;
@@ -2270,7 +2274,7 @@
 	.bio {
 		display: flex;
 		flex-direction: column;
-		align-self: center;
+		align-self: start;
 		gap: 1rem;
 		width: 100%;
 		max-width: none;
@@ -2429,6 +2433,42 @@
 			right: 1.75rem;
 			margin: 0;
 			transform: translateY(-50%);
+		}
+	}
+
+	@media (min-width: 901px) and (max-width: 2000px) {
+		.about-page {
+			grid-template-columns: minmax(10rem, 13rem) minmax(0, 1fr);
+			gap: clamp(1.25rem, 1.8vw, 2rem);
+			padding: 5.5rem 15rem 2rem 2rem;
+		}
+
+		.index button { font-size: clamp(1.8rem, 2.3vw, 2.2rem); }
+		.rail a { font-size: clamp(2.1rem, 3vw, 3.2rem); }
+		.detail.is-bio {
+			grid-template-columns: minmax(0, 1fr) minmax(10rem, 15rem);
+			gap: 1rem;
+			padding-top: 4.5rem;
+		}
+		.bio { align-self: start; min-width: 0; gap: 0.85rem; }
+		.bio p { font-size: clamp(1.05rem, 1.25vw, 1.2rem); line-height: 1.35; }
+		.bio-portrait { height: min(34rem, 68vh); max-width: 15rem; }
+	}
+
+	@media (min-width: 901px) and (max-width: 1100px) {
+		.about-page {
+			grid-template-columns: minmax(9rem, 11rem) minmax(0, 1fr);
+			gap: 1rem;
+			padding-right: 13rem;
+			padding-left: 1.5rem;
+		}
+
+		.detail.is-bio { grid-template-columns: minmax(0, 1fr); }
+		.bio-portrait {
+			position: relative;
+			top: auto;
+			justify-self: start;
+			height: min(18rem, 40vh);
 		}
 	}
 
