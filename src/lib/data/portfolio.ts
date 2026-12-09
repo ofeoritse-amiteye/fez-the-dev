@@ -51,7 +51,7 @@ export const profile = {
 	linkedinUrl: 'https://www.linkedin.com/in/ofeoritse-amiteye-760527263',
 	linkedinHandle: 'linkedin.com/in/ofeoritse-amiteye-760527263',
 	whatsAppUrl: 'https://wa.me/2349122072401',
-	instagramUrl: 'https://www.instagram.com/who.is.ofe/',
+	instagramUrl: 'https://www.instagram.com/belikefez/',
 	website: 'https://trim-hq.com',
 	resumeHref: '/AMITEYE_OFEORITSE_RESUME_2026_O.pdf',
 	profileImage: '/ofeoritse-profile.jpg',
