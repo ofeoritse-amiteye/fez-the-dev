@@ -833,7 +833,7 @@
 		<div class="poster">
 			<h1>
 				<span class="line back">Where Ideas</span>
-				<span class="line front">Comes to life</span>
+				<span class="line front">Come to life</span>
 			</h1>
 			<div class="figure">
 				<img
