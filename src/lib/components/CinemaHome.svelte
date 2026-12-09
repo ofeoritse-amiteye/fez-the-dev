@@ -42,14 +42,25 @@
 	import type { Component } from 'svelte';
 
 	let settled = $state(false);
-	let destination = $state<'home' | 'about' | 'work' | 'skills'>('home');
-	let shown = $state<'about' | 'work' | 'skills'>('about');
+	let isMobile = $state(false);
+	let navScrolled = $state(false);
+	let destination = $state<'home' | 'about' | 'work' | 'skills' | 'contact'>('home');
+	let shown = $state<'about' | 'work' | 'skills' | 'contact'>('about');
 	let veil = $state<'closed' | 'opening' | 'open' | 'closing'>('closed');
 	let reduceMotion = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+	let contactName = $state('');
+	let contactEmail = $state('');
+	let contactMessage = $state('');
 
 	function settle() {
 		settled = true;
+	}
+
+	function syncNavSurface(event?: Event) {
+		const target = event?.target;
+		const panelScroll = target instanceof HTMLElement ? target.scrollTop > 4 : false;
+		navScrolled = window.scrollY > 4 || document.documentElement.scrollTop > 4 || panelScroll;
 	}
 
 	function plain(value: string) {
@@ -423,7 +434,7 @@
 	let reelMoved = 0;
 	let reelTrack: HTMLElement | null = null;
 
-	const reelItems = $derived(reduceMotion ? works : [...works, ...works]);
+	const reelItems = $derived(isMobile || reduceMotion ? works : [...works, ...works]);
 
 	function paintReel() {
 		if (!reelTrack || reelHalf <= 0) return;
@@ -444,7 +455,7 @@
 	}
 
 	function onCardClick(event: MouseEvent, id: string) {
-		if (reelMoved > 8) {
+		if (!isMobile && reelMoved > 8) {
 			event.preventDefault();
 			event.stopPropagation();
 			return;
@@ -504,6 +515,7 @@
 
 	$effect(() => {
 		if (reduceMotion || shown !== 'work' || focused) return;
+		const mobile = isMobile;
 		const node = reelEl;
 		if (!node) return;
 		const track = node.querySelector<HTMLElement>('.reel-track');
@@ -511,6 +523,12 @@
 		reelTrack = track;
 
 		const measure = () => {
+			if (mobile) {
+				reelHalf = 0;
+				reelOffset = 0;
+				track.style.removeProperty('transform');
+				return;
+			}
 			reelHalf = track.scrollWidth / 2;
 			if (reelHalf > 0 && reelOffset === 0) reelOffset = -reelHalf * 0.2;
 			paintReel();
@@ -530,7 +548,7 @@
 			}
 			frame = requestAnimationFrame(step);
 		};
-		frame = requestAnimationFrame(step);
+		if (!mobile) frame = requestAnimationFrame(step);
 
 		const onWheel = (event: WheelEvent) => {
 			event.preventDefault();
@@ -538,17 +556,17 @@
 			reelOffset -= delta;
 			paintReel();
 		};
-		node.addEventListener('wheel', onWheel, { passive: false });
+		if (!mobile) node.addEventListener('wheel', onWheel, { passive: false });
 
 		return () => {
 			cancelAnimationFrame(frame);
 			observer.disconnect();
-			node.removeEventListener('wheel', onWheel);
+			if (!mobile) node.removeEventListener('wheel', onWheel);
 			if (reelTrack === track) reelTrack = null;
 		};
 	});
 
-	function go(next: 'home' | 'about' | 'work' | 'skills') {
+	function go(next: 'home' | 'about' | 'work' | 'skills' | 'contact') {
 		if (next !== 'work') focused = null;
 		if (next === destination && veil !== 'closing') return;
 		clearTimeout(timer);
@@ -579,8 +597,14 @@
 
 	onMount(() => {
 		reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const mobileViewport = window.matchMedia('(max-width: 900px)');
+		isMobile = mobileViewport.matches;
+		const syncViewport = (event: MediaQueryListEvent) => (isMobile = event.matches);
+		mobileViewport.addEventListener('change', syncViewport);
+		document.addEventListener('scroll', syncNavSurface, true);
 		if (reduceMotion) settle();
-		if (window.location.hash === '#skills') go('skills');
+		const initialSection = window.location.hash.slice(1);
+		if (initialSection === 'skills' || initialSection === 'contact') go(initialSection);
 
 		function onKey(event: KeyboardEvent) {
 			if (event.key !== 'Escape') return;
@@ -603,6 +627,8 @@
 		return () => {
 			clearTimeout(timer);
 			window.removeEventListener('keydown', onKey);
+			mobileViewport.removeEventListener('change', syncViewport);
+			document.removeEventListener('scroll', syncNavSurface, true);
 		};
 	});
 
@@ -635,6 +661,19 @@
 		event.preventDefault();
 		if (!settled) settle();
 		go('skills');
+	}
+
+	function onContactClick(event: MouseEvent) {
+		event.preventDefault();
+		if (!settled) settle();
+		go('contact');
+	}
+
+	function sendContact(event: SubmitEvent) {
+		event.preventDefault();
+		const subject = encodeURIComponent(`Portfolio inquiry from ${contactName.trim() || 'a new contact'}`);
+		const body = encodeURIComponent(`${contactMessage.trim()}\n\nReply to: ${contactEmail.trim()}`);
+		window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
 	}
 
 	const skillBoard: {
@@ -721,12 +760,15 @@
 		<a
 			href="/"
 			class:title={destination !== 'home'}
+			class:is-scrolled={navScrolled && destination !== 'home'}
 			aria-label={destination === 'work'
 				? 'Work'
 				: destination === 'about'
 					? 'About me'
 					: destination === 'skills'
 						? 'Skills'
+						: destination === 'contact'
+							? 'Contact'
 						: 'Fez, home'}
 			onclick={onMarkClick}
 		>
@@ -738,6 +780,8 @@
 						Work
 					{:else if destination === 'skills'}
 						Skills
+					{:else if destination === 'contact'}
+						Contact
 					{:else}
 						About me
 					{/if}
@@ -788,8 +832,8 @@
 
 		<div class="poster">
 			<h1>
-				<span class="line back">Where opportunity</span>
-				<span class="line front">takes root</span>
+				<span class="line back">Where Ideas</span>
+				<span class="line front">Comes to life</span>
 			</h1>
 			<div class="figure">
 				<img
@@ -811,12 +855,12 @@
 		</div>
 	</div>
 
-	<nav class="rail" aria-label="Primary">
+	<nav class="rail" class:is-scrolled={navScrolled} aria-label="Primary">
 		<a href="/" aria-current={destination === 'home' ? 'page' : undefined} onclick={onMarkClick}>Fez</a>
 		<a href="#about" aria-current={destination === 'about' ? 'page' : undefined} onclick={onAboutClick}>About me</a>
 		<a href="#work" aria-current={destination === 'work' ? 'page' : undefined} onclick={onWorkClick}>My work</a>
 		<a href="#skills" aria-current={destination === 'skills' ? 'page' : undefined} onclick={onSkillsClick}>Skills</a>
-		<a href="mailto:{profile.email}">Contact</a>
+		<a href="#contact" aria-current={destination === 'contact' ? 'page' : undefined} onclick={onContactClick}>Contact</a>
 	</nav>
 
 	{#if veil !== 'closed'}
@@ -827,19 +871,22 @@
 					<div
 						class="reel"
 						bind:this={reelEl}
-						onpointerenter={() => (reelPaused = true)}
-						onpointerleave={() => {
-							if (!reelHolding) reelPaused = false;
+						onpointerenter={() => {
+							if (!isMobile) reelPaused = true;
 						}}
-						onpointerdown={onReelDown}
-						onpointermove={onReelMove}
-						onpointerup={onReelUp}
-						onpointercancel={onReelUp}
+						onpointerleave={() => {
+							if (!isMobile && !reelHolding) reelPaused = false;
+						}}
+						onpointerdown={isMobile ? undefined : onReelDown}
+						onpointermove={isMobile ? undefined : onReelMove}
+						onpointerup={isMobile ? undefined : onReelUp}
+						onpointercancel={isMobile ? undefined : onReelUp}
 					>
 						<div class="reel-track">
 							{#each reelItems as work, index (work.id + '-' + index)}
 								<div
 									class="card"
+					class:is-trim={work.id === 'content-creator-marketplace'}
 									class:is-phones={work.id === 'laundrolink' || work.id === 'student-assistant-app'}
 									data-id={work.id}
 									aria-hidden={index >= works.length}
@@ -879,6 +926,7 @@
 									{/if}
 								</div>
 							{/each}
+							<p class="mobile-reel-end">END OF WORK <span>· {works.length} PROJECTS</span></p>
 						</div>
 					</div>
 					{#if focused !== null && currentWork}
@@ -1009,6 +1057,28 @@
 						</div>
 					</div>
 				</article>
+			{:else if shown === 'contact'}
+				<article class="about-page contact-page" aria-label="Contact">
+					<div class="contact-copy">
+						<p class="contact-eyebrow"><span></span> AVAILABLE FOR SELECT PROJECTS</p>
+						<h1>Have a good<br />one in mind<span>?</span></h1>
+						<p class="contact-intro">{profile.availability} Tell me what you’re working on and where you need a hand.</p>
+						<a class="contact-email" href="mailto:{profile.email}">{profile.email}<span aria-hidden="true">↗</span></a>
+						<div class="contact-socials">
+							<a href={profile.whatsAppUrl} target="_blank" rel="noreferrer">WhatsApp <span>↗</span></a>
+							<a href={profile.linkedinUrl} target="_blank" rel="noreferrer">LinkedIn <span>↗</span></a>
+							<a href={profile.githubUrl} target="_blank" rel="noreferrer">GitHub <span>↗</span></a>
+						</div>
+					</div>
+					<form class="contact-form" onsubmit={sendContact}>
+						<p class="form-label">A LITTLE CONTEXT GOES A LONG WAY</p>
+						<label>Your name<input required autocomplete="name" bind:value={contactName} placeholder="Name" /></label>
+						<label>Email address<input required type="email" autocomplete="email" bind:value={contactEmail} placeholder="you@example.com" /></label>
+						<label>What are you thinking?<textarea required minlength="12" rows="4" bind:value={contactMessage} placeholder="A few words about the project, role, or idea…"></textarea></label>
+						<button type="submit">Send a note <span aria-hidden="true">↗</span></button>
+						<p class="form-note">Opens a pre-filled email in your mail app.</p>
+					</form>
+				</article>
 			{:else}
 			<article class="about-page" aria-label="About">
 				<div class="story">
@@ -1108,6 +1178,7 @@
 		--ink: #f3f3f1;
 		--bg: #090909;
 		--muted: #b9b9b4;
+		--accent-lime: #b8f36b;
 		--intro-scale: 7.5;
 		position: relative;
 		min-height: 100dvh;
@@ -1149,6 +1220,12 @@
 		background: #090909;
 		background-image: none;
 		color: #f3f3f1;
+	}
+
+	:global(html:has(.cinema-home.is-open)),
+	:global(body:has(.cinema-home.is-open)) {
+		height: 100%;
+		overflow: hidden;
 	}
 
 	/* z: grain 8, poster type 2/4, figure 3, meta 5, mark 20 */
@@ -1264,6 +1341,11 @@
 		text-transform: uppercase;
 		white-space: nowrap;
 		pointer-events: none;
+	}
+
+	@media (max-width: 380px) {
+		.line { font-size: clamp(3.8rem, 20vw, 4.8rem); }
+		.contact-email { font-size: 0.9rem; gap: 0.6rem; }
 	}
 
 	.back {
@@ -1387,6 +1469,7 @@
 
 	.rail {
 		display: flex;
+		pointer-events: auto;
 		grid-column: 3;
 		grid-row: 1;
 		align-self: center;
@@ -1432,6 +1515,7 @@
 
 	.rail a[aria-current='page']::before {
 		opacity: 1;
+		color: var(--accent-lime);
 	}
 
 	.rail:hover a {
@@ -1545,6 +1629,10 @@
 		will-change: transform;
 	}
 
+	.mobile-reel-end {
+		display: none;
+	}
+
 	.card {
 		position: relative;
 		display: flex;
@@ -1572,6 +1660,11 @@
 		cursor: pointer;
 	}
 
+	.card:has(.card-open:hover) .card-name,
+	.card:has(.card-open:focus-visible) .card-name {
+		color: var(--accent-lime);
+	}
+
 	.card-link {
 		position: relative;
 		z-index: 2;
@@ -1590,7 +1683,7 @@
 
 	.card-link:hover,
 	.card-link:focus-visible {
-		border-bottom-color: var(--ink);
+		border-bottom-color: var(--accent-lime);
 	}
 
 	.card-head {
@@ -1602,7 +1695,7 @@
 	}
 
 	.card-index {
-		color: var(--ink);
+		color: var(--accent-lime);
 		font-family: 'Bebas Neue', 'Arial Narrow', sans-serif;
 		font-size: 7.5rem;
 		line-height: 0.8;
@@ -1877,6 +1970,7 @@
 
 	.index button[aria-pressed='true']::before {
 		opacity: 1;
+		color: var(--accent-lime);
 	}
 
 	.index:hover button {
@@ -2011,11 +2105,11 @@
 		font-size: 0.92rem;
 		letter-spacing: 0.02em;
 		text-decoration: none;
-		border-bottom: 1px solid #3a3a38;
+		border-bottom: 1px solid color-mix(in srgb, var(--accent-lime) 48%, #3a3a38);
 	}
 
 	.visit:hover {
-		border-bottom-color: var(--ink);
+		border-bottom-color: var(--accent-lime);
 	}
 
 	.visit:focus-visible {
@@ -2229,7 +2323,7 @@
 		width: 0.34rem;
 		height: 0.34rem;
 		border-radius: 50%;
-		background: var(--ink);
+		background: var(--accent-lime);
 	}
 
 	.credential + .credential {
@@ -2279,7 +2373,7 @@
 
 	.when {
 		margin: 0;
-		color: #8a8a86;
+		color: color-mix(in srgb, var(--accent-lime) 72%, #8a8a86);
 		font-size: 0.92rem;
 	}
 
@@ -2298,6 +2392,35 @@
 		font-size: 0.98rem;
 		line-height: 1.55;
 	}
+
+	.contact-page {
+		grid-template-columns: minmax(0, 1.05fr) minmax(20rem, 0.8fr);
+		gap: clamp(2rem, 6vw, 6rem);
+		padding-right: 20.25rem;
+	}
+	.contact-copy { max-width: 39rem; animation: contact-enter 650ms cubic-bezier(0.16, 1, 0.3, 1) 520ms both; }
+	.contact-eyebrow, .form-label { display: flex; align-items: center; gap: 0.65rem; margin: 0 0 1.4rem; color: #a5a5a0; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.16em; }
+	.contact-eyebrow span { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--accent-lime); box-shadow: 0 0 1rem color-mix(in srgb, var(--accent-lime) 55%, transparent); }
+	.contact-copy h1 { margin: 0; font-family: 'Bebas Neue', 'Arial Narrow', sans-serif; font-size: clamp(4rem, 8vw, 7.4rem); font-weight: 400; line-height: 0.85; letter-spacing: 0.015em; text-transform: uppercase; }
+	.contact-copy h1 span { color: var(--accent-lime); }
+	.contact-intro { max-width: 31rem; margin: 1.4rem 0 1.7rem; color: #aaa; font-size: 1rem; line-height: 1.65; }
+	.contact-email { display: inline-flex; gap: 1.2rem; align-items: center; padding-bottom: 0.5rem; border-bottom: 1px solid #555; color: var(--ink); font-size: clamp(0.95rem, 1.5vw, 1.25rem); text-decoration: none; }
+	.contact-email span, .contact-socials span { color: var(--accent-lime); transition: transform 180ms ease; }
+	.contact-email:hover span, .contact-socials a:hover span { transform: translate(3px, -3px); }
+	.contact-socials { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: 2rem; }
+	.contact-socials a { display: inline-flex; gap: 0.4rem; color: #aaa; font-size: 0.84rem; text-decoration: none; }
+	.contact-socials a:hover { color: white; }
+	.contact-form { padding: clamp(1.2rem, 2.5vw, 2rem); border: 1px solid #353535; background: #101010; animation: contact-enter 650ms cubic-bezier(0.16, 1, 0.3, 1) 640ms both; }
+	.contact-form .form-label { margin-bottom: 1.5rem; color: #777; }
+	.contact-form label { display: grid; gap: 0.55rem; margin-top: 1.15rem; color: #aaa; font-size: 0.75rem; }
+	.contact-form input, .contact-form textarea { width: 100%; border: 0; border-bottom: 1px solid #414141; border-radius: 0; background: transparent; padding: 0.65rem 0; color: white; font: inherit; font-size: 0.95rem; outline: none; resize: vertical; transition: border-color 180ms ease; }
+	.contact-form input:focus, .contact-form textarea:focus { border-color: var(--accent-lime); }
+	.contact-form input::placeholder, .contact-form textarea::placeholder { color: #666; }
+	.contact-form button { display: flex; width: 100%; justify-content: space-between; align-items: center; margin-top: 1.5rem; padding: 0.95rem 1rem; border: 0; background: var(--accent-lime); color: #090909; font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: background 180ms ease, transform 180ms ease; }
+	.contact-form button:hover { background: #d0ff91; transform: translateY(-2px); }
+	.contact-form button span { font-size: 1.25rem; }
+	.form-note { margin: 0.85rem 0 0; color: #777; font-size: 0.7rem; }
+	@keyframes contact-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 
 	@media (min-width: 901px) {
 		.rail {
@@ -2518,6 +2641,7 @@
 		border-top: 1px solid #2a2a28;
 		transition: border-color 0.25s ease;
 	}
+	.skill-row:first-child { border-top-color: color-mix(in srgb, var(--accent-lime) 45%, #2a2a28); }
 
 	.skill-row > div {
 		min-width: 0;
@@ -2525,7 +2649,7 @@
 
 	.skill-no {
 		padding-top: 0.35rem;
-		color: var(--ink);
+		color: var(--accent-lime);
 		font-family: 'Bebas Neue', 'Arial Narrow', sans-serif;
 		font-size: 2.6rem;
 		line-height: 0.8;
@@ -2596,7 +2720,7 @@
 	}
 
 	.skill-row:hover {
-		border-top-color: #5a5a56;
+		border-top-color: color-mix(in srgb, var(--accent-lime) 62%, #3a3a38);
 	}
 
 	.skill-row:hover .skill-no {
@@ -2695,29 +2819,37 @@
 		.cinema-home {
 			overflow-x: clip;
 		}
+		.line { font-size: clamp(3.8rem, 20vw, 8rem); }
 
 		.stage {
 			height: auto;
 			grid-template-columns: 1fr;
 			align-items: start;
-			padding: 4.25rem 1rem 1.5rem;
+			padding: 3.6rem 0.9rem calc(4.5rem + env(safe-area-inset-bottom));
 		}
 
 		.poster {
 			grid-column: 1;
 			grid-row: auto;
 			order: 1;
-			height: 68dvh;
-			min-height: 68dvh;
+			height: clamp(18rem, 50dvh, 25rem);
+			min-height: 0;
+			transform: translateY(3rem);
 		}
 
 		.about {
 			grid-column: 1;
 			grid-row: auto;
+			align-self: start;
 			order: 2;
+			width: 100%;
 			max-width: 36rem;
-			margin: 1.25rem 0 0;
+			margin: 0.5rem 0 0;
 		}
+		.about p { font-size: 0.94rem; line-height: 1.4; }
+		.about strong { margin-bottom: 0.45rem; font-size: 1.1rem; }
+		.socials { gap: 0.55rem; margin-top: 0.75rem; }
+		.socials a { width: 2.5rem; height: 2.5rem; }
 
 		.rail {
 			grid-column: 1;
@@ -2734,7 +2866,7 @@
 		}
 
 		.back {
-			top: 2%;
+			top: 6%;
 		}
 
 		.front {
@@ -2742,7 +2874,8 @@
 		}
 
 		.figure img {
-			max-width: 86vw;
+			max-width: 90vw;
+			height: 100%;
 		}
 
 		.echo {
@@ -2751,50 +2884,126 @@
 
 		.about-page,
 		.work-page {
+			height: 100%;
 			grid-template-columns: 1fr;
-			overflow: auto;
-			padding: 5.5rem 1.15rem 6.5rem;
+			grid-template-rows: auto minmax(0, 1fr);
+			align-content: start;
+			gap: 1.5rem;
+			overflow-x: hidden;
+			overflow-y: auto;
+			padding: 5rem 1.15rem calc(6.5rem + env(safe-area-inset-bottom));
 		}
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) { display: grid; }
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .frame { height: auto; min-height: 0; overflow: visible; }
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .ghost { display: none; }
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .detail { gap: 0.9rem; padding-top: 2rem; }
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .detail.is-bio { display: flex; height: auto; overflow: visible; padding-top: 0.5rem; }
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .bio { gap: 0.85rem; }
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .bio p { font-size: 1rem; line-height: 1.5; }
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .bio-portrait { max-height: 16rem; justify-self: center; margin-inline: auto; }
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .study { gap: 0.9rem; }
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .roles { height: auto; gap: 2.25rem; overflow: visible; }
+		.about-page:not(.work-page):not(.skills-page):not(.contact-page) .role .detail { padding-top: 3.5rem; }
+
+		.contact-page {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: auto auto;
+			align-content: start;
+			align-items: start;
+			gap: 2.5rem;
+			height: 100%;
+			min-height: 100%;
+			overflow-y: auto;
+			padding: 5.75rem 1.2rem calc(7rem + env(safe-area-inset-bottom));
+		}
+		.contact-copy h1 { font-size: clamp(4rem, 16vw, 6.7rem); }
+		.contact-intro { font-size: 0.92rem; }
+		.contact-socials { gap: 1rem; margin-top: 1.5rem; }
+		.contact-form { padding: 1.2rem; }
 
 		.work-page {
 			display: block;
-			height: auto;
-			overflow: visible;
+			height: 100%;
+			overflow-x: hidden;
+			overflow-y: auto;
 		}
 
-		.work-stage,
-		.reel {
-			height: 34rem;
+		.work-stage { height: auto; min-height: 0; }
+		.reel { height: auto; overflow: visible; cursor: auto; touch-action: pan-y; mask-image: none; }
+		.reel-track {
+			display: flex;
+			flex-direction: column;
+			align-items: stretch;
+			gap: 2.6rem;
+			height: auto;
+			width: 100%;
+			padding: 0;
+			transform: none !important;
+			will-change: auto;
 		}
+		.mobile-reel-end {
+			display: block;
+			margin: 0;
+			padding: 0.8rem 0 1.5rem;
+			border-top: 1px solid #383838;
+			color: #777;
+			font-size: 0.72rem;
+			letter-spacing: 0.12em;
+		}
+		.mobile-reel-end span { color: #aaa; }
 
 		.work-page.is-reading .reel {
 			display: none;
 		}
 
 		.card {
-			flex-basis: 20rem;
-			height: 100%;
+			flex: none;
+			width: 100%;
+			height: auto;
+			min-height: 0;
+			gap: 1rem;
+			padding: 0 0 1.5rem;
+			border-bottom: 1px solid #303030;
 		}
 
 		.card-head {
 			min-height: 0;
+			align-items: start;
+			column-gap: 0.5rem;
 		}
+		.card-copy { gap: 0.55rem; }
 
 		.card-name {
-			font-size: 2.8rem;
+			font-size: clamp(2.2rem, 11vw, 2.8rem);
 		}
 
 		.card-index {
-			font-size: 4.2rem;
+			font-size: clamp(3rem, 14vw, 4.2rem);
+		}
+		.card-shot { flex: none; height: 15rem; margin-top: 0.35rem; overflow: hidden; }
+		.card.is-trim .card-shot { height: auto; gap: 1rem; overflow: visible; }
+		.card.is-trim .card-shot img {
+			width: 100%;
+			height: auto;
+			aspect-ratio: 16 / 9;
+			object-fit: contain;
+			transform: none;
 		}
 
 		.skill-row {
-			grid-template-columns: 3rem minmax(0, 1fr);
+			grid-template-columns: 2.25rem minmax(0, 1fr);
+			gap: 0.35rem 0.55rem;
+			padding-block: 1.1rem;
 		}
 
 		.skill-row h3 {
-			font-size: 2.4rem;
+			font-size: clamp(2rem, 9vw, 2.7rem);
 		}
+		.skill-note { font-size: 0.82rem; }
+		.skill-tools { gap: 0.55rem 0; }
+		.skill-tools li { gap: 0.3rem; font-size: 0.87rem; }
+		.skill-tools li + li::before { margin-right: 0.5rem; }
 
 		.skills-window {
 			padding-left: 1.15rem;
@@ -2802,15 +3011,25 @@
 		}
 
 		.skills-read {
-			margin-top: -0.8rem;
-			padding: 2.4rem 1.15rem 1.5rem;
+			margin-top: 0;
+			padding: 1.25rem 0.85rem 1.5rem;
 		}
+		.skills-page {
+			display: block;
+			height: 100%;
+			padding: 5rem 0 0;
+			overflow: hidden;
+		}
+		.skills-board { height: 100%; min-height: 0; padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+		.skill-carousels { opacity: 0.24; filter: blur(2.5px); }
+		.skills-shade { background: linear-gradient(180deg, #090909f2, #090909e8 10%, #090909e8 90%, #090909f5); }
 
 		.dossier {
 			position: relative;
 			height: auto;
 			animation: none;
 		}
+		.dossier { padding-bottom: 2rem; }
 
 		.story {
 			max-height: none;
@@ -2862,30 +3081,68 @@
 		.bio-portrait {
 			position: static;
 			height: auto;
-			max-height: 22rem;
+			max-height: 16rem;
 			justify-self: start;
 		}
 
-		.is-open .rail {
+		.rail {
 			position: fixed;
 			z-index: 16;
-			right: 0;
-			bottom: 0;
-			left: 0;
+			right: auto;
+			bottom: calc(0.8rem + env(safe-area-inset-bottom));
+			left: 50%;
 			top: auto;
 			flex-direction: row;
-			flex-wrap: wrap;
-			gap: 0.35rem 1rem;
+			justify-content: space-around;
+			align-items: center;
+			gap: clamp(0.05rem, 0.8vw, 0.2rem);
+			width: max-content;
+			max-width: calc(100vw - 1.5rem);
 			margin: 0;
-			padding: 0.85rem 1rem 1rem;
-			background: #090909;
-			transform: none;
+			padding: 0.45rem 0.4rem;
+			border: 1px solid #383838;
+			border-radius: 999px;
+			background: linear-gradient(135deg, rgb(255 255 255 / 12%), rgb(255 255 255 / 3%) 52%, rgb(255 255 255 / 8%)), rgb(20 20 20 / 66%);
+			box-shadow: inset 0 1px rgb(255 255 255 / 16%), 0 10px 35px #0009;
+			backdrop-filter: blur(24px) saturate(145%);
+			-webkit-backdrop-filter: blur(24px) saturate(145%);
+			transition: background 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+			transform: translateX(-50%);
+			visibility: visible;
+			opacity: 1;
+			animation: nav-arrive 500ms cubic-bezier(0.2, 0.8, 0.2, 1) 2.2s both;
+		}
+		.rail.is-scrolled {
+			border-color: rgb(255 255 255 / 24%);
+			background: linear-gradient(135deg, rgb(255 255 255 / 15%), rgb(255 255 255 / 5%) 52%, rgb(255 255 255 / 10%)), rgb(15 15 15 / 82%);
+			box-shadow: inset 0 1px rgb(255 255 255 / 2%), 0 12px 36px #000b;
+		}
+		.mark a.is-scrolled {
+			padding: 0.55rem 0.9rem;
+			border: 1px solid rgb(255 255 255 / 20%);
+			border-radius: 999px;
+			background: linear-gradient(135deg, rgb(255 255 255 / 14%), rgb(255 255 255 / 4%) 55%, rgb(255 255 255 / 9%)), rgb(16 16 16 / 82%);
+			box-shadow: inset 0 1px rgb(255 255 255 / 14%), 0 8px 28px #0008;
+			backdrop-filter: blur(24px) saturate(145%);
+			-webkit-backdrop-filter: blur(24px) saturate(145%);
 		}
 
-		.is-open .rail a {
-			font-size: 1.7rem;
+		.rail a {
+			min-height: 2.35rem;
+			justify-content: center;
+			gap: 0.1rem;
+			padding: 0.4rem 0.2rem;
+			font-family: 'DM Sans', system-ui, sans-serif;
+			font-size: clamp(0.75rem, 3.3vw, 0.92rem);
+			font-weight: 700;
+			letter-spacing: 0;
+			line-height: 1;
+			text-transform: none;
 		}
+		.rail a::before { width: 0.28rem; height: 0.28rem; }
 	}
+
+	@keyframes nav-arrive { from { opacity: 0; transform: translate(-50%, 0.8rem); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 	@media (prefers-reduced-motion: reduce) {
 		.mark a,
@@ -2911,6 +3168,7 @@
 		.veil {
 			transform: none;
 		}
+		.contact-copy, .contact-form { animation: none; opacity: 1; transform: none; }
 
 		.about-page,
 		.swap,
