@@ -1060,7 +1060,6 @@
 			{:else if shown === 'contact'}
 				<article class="about-page contact-page" aria-label="Contact">
 					<div class="contact-copy">
-						<p class="contact-eyebrow"><span></span> AVAILABLE FOR SELECT PROJECTS</p>
 						<h1>Have a good<br />one in mind<span>?</span></h1>
 						<p class="contact-intro">{profile.availability} Tell me what you’re working on and where you need a hand.</p>
 						<a class="contact-email" href="mailto:{profile.email}">{profile.email}<span aria-hidden="true">↗</span></a>
